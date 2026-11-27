@@ -12,17 +12,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Extract Project ZIP
+        run: |
+          mkdir -p project
+          unzip -o ScoreSurvival_v3_3_FT_Profit200_OneUpload.zip -d project
+          ls -la project
+          test -f project/settings.gradle
+          test -f project/app/build.gradle
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Check Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/platforms"
-          ls "$ANDROID_HOME/build-tools"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -30,19 +32,16 @@ jobs:
           gradle-version: '8.9'
 
       - name: Test Engine
-        run: |
-          if [ -f tests/engine.test.js ]; then
-            node tests/engine.test.js
-          else
-            echo "::warning::Engine test file missing, skipping tests"
-          fi
+        working-directory: project
+        run: node tests/engine.test.js
 
       - name: Build APK
+        working-directory: project
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ScoreSurvival-v3.3-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
